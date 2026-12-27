@@ -185,7 +185,18 @@ std::string GetRule(const Event &event)
         }
 #endif
     } else {
-        time = std::localtime(&now);
+    // localtime_r/localtime_s 为可重入版本，结果写入线程私有的栈缓冲区timeBuffer，多线程并发安全
+#ifdef WINDOWS_PLATFORM
+        // windows环境，localtime_s 参数顺序为(输出,输入)，成功返回错误码0，失败返回非零错误码
+        if (localtime_s(&timeBuffer, &now) == 0) {
+            time = &timeBuffer;
+        }
+#else
+        // HarmonyOS设备环境，localtime_r 参数顺序为(输入,输出)，成功返回输出缓冲区地址，失败返回nullptr
+        if (localtime_r(&now, &timeBuffer) != nullptr) {
+            time = &timeBuffer;
+        }
+#endif
     }
     std::string rrule;
     RecurrenceType recurrenceFrequency = event.recurrenceRule.value().recurrenceFrequency;
