@@ -689,7 +689,7 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleConcurrentLocal, testing::ext::TestSize
             RecurrenceRule recurrenceRule;
             recurrenceRule.recurrenceFrequency = WEEKLY;
             event.recurrenceRule = std::make_optional<RecurrenceRule>(recurrenceRule);
-            // 
+            // 简单起跑门：等全部线程构造完再同时进入循环，提高竞争碰撞概率
             ready++;
             while (ready.load() < threadNum) {
                 results[static_cast<size_t>(t) * loopCount + i] = GetRule(event);
