@@ -621,7 +621,7 @@ HWTEST_F(EventRecurrenceRuleTest, BuildValueEventRecurrenceRule, testing::ext::T
 
 HWTEST_F(EventRecurrenceRuleTest, GetRuleWithWeeklyLocal, testing::ext::TestSize.Level1)
 {
-    setenv("TZ"，"Asia/Shanghai", 1);
+    setenv("TZ", "Asia/Shanghai", 1);
     tzset();
     Event event;
     event.startTime = 1747670400000; // 2025-05-20 00:00:00 Asia/Shanghai
@@ -633,12 +633,12 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleWithWeeklyLocal, testing::ext::TestSize
     const auto value = GetRule(event);
 
     EXPECT_EQ(value, rrule);
-    unsetenv("TZ")；
+    unsetenv("TZ");
 }
 
 HWTEST_F(EventRecurrenceRuleTest, GetRuleWithMonthlyLocal, testing::ext::TestSize.Level1)
 {
-    setenv("TZ"，"Asia/Shanghai", 1);
+    setenv("TZ", "Asia/Shanghai", 1);
     tzset();
     Event event;
     event.startTime = 1747670400000; // 2025-05-20 00:00:00 Asia/Shanghai
@@ -650,12 +650,12 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleWithMonthlyLocal, testing::ext::TestSiz
     const auto value = GetRule(event);
 
     EXPECT_EQ(value, rrule);
-    unsetenv("TZ")；
+    unsetenv("TZ");
 }
 
 HWTEST_F(EventRecurrenceRuleTest, GetRuleWithYearlyLocal, testing::ext::TestSize.Level1)
 {
-    setenv("TZ"，"Asia/Shanghai", 1);
+    setenv("TZ", "Asia/Shanghai", 1);
     tzset();
     Event event;
     event.startTime = 1747670400000; // 2025-05-20 00:00:00 Asia/Shanghai
@@ -663,26 +663,26 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleWithYearlyLocal, testing::ext::TestSize
     RecurrenceRule recurrenceRule;
     recurrenceRule.recurrenceFrequency = YEARLY;
     event.recurrenceRule = std::make_optional<RecurrenceRule>(recurrenceRule);
-    std::string rrule = "FREQ=YEARLY;WKST=SU;BYMONTHDAY=20,BYMONTH=5";
+    std::string rrule = "FREQ=YEARLY;WKST=SU;BYMONTHDAY=20;BYMONTH=5";
     const auto value = GetRule(event);
 
     EXPECT_EQ(value, rrule);
-    unsetenv("TZ")；
+    unsetenv("TZ");
 }
 
 HWTEST_F(EventRecurrenceRuleTest, GetRuleConcurrentLocal, testing::ext::TestSize.Level1)
 {
-    setenv("TZ"，"Asia/Shanghai", 1);
+    setenv("TZ", "Asia/Shanghai", 1);
     tzset();
-    const int threadNum = 0;
+    const int threadNum = 8;
     const int loopCount = 200;
     // 基准 2025-05-20 周二起，线程 t 顺延 t 天，期望 BYDAY 依次为 TU，WE,TH，FR,SA，SU,MO,TU
-    const std::vector<st::string> expectByday = {"TU"，"WE", "TH", "FR", "SA"，"SU", "MO", "TU"};
+    const std::vector<std::string> expectByday = {"TU", "WE", "TH", "FR", "SA", "SU", "MO", "TU"};
     std::vector<std::string> results(threadNum * loopCount);
     std::atomic<int> ready = 0;
     std::vector<std::thread> workers;
     for (int t = 0; t < threadNum; t++) {
-        workers.emplace_back([&， t] {
+        workers.emplace_back([&,  t] {
             Event event;
             event.startTime = 1747670400000 + static_cast<int64_t>(t) * 86400000; // 顺延t天
             event.timeZone = std::make_optional<std::string>("Asia/Shanghai");
@@ -692,6 +692,9 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleConcurrentLocal, testing::ext::TestSize
             // 简单起跑门：等全部线程构造完再同时进入循环，提高竞争碰撞概率
             ready++;
             while (ready.load() < threadNum) {
+                std::this_thread::yield();
+            }
+            for (int i = 0; i < loopCount; i++) {
                 results[static_cast<size_t>(t) * loopCount + i] = GetRule(event);
             }
         });
@@ -700,12 +703,12 @@ HWTEST_F(EventRecurrenceRuleTest, GetRuleConcurrentLocal, testing::ext::TestSize
         worker.join();
     }
     for (int t = 0; t < threadNum; t++) {
-        const td::string expect = "FREQ=WEEKLY;WKST=SU;BYDAY=" + expectByday[t];
+        const std::string expect = "FREQ=WEEKLY;WKST=SU;BYDAY=" + expectByday[t];
         for (int i = 0; i < loopCount; i++) {
             EXPECT_EQ(results[static_cast<size_t>(t) * loopCount + i], expect);
         }
     }
-    unsetenv("TZ")；
+    unsetenv("TZ");
 }
 
 }
